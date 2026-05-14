@@ -64,23 +64,110 @@ epilepsi-takip/
 - **Doktor Ekranı**: Birden fazla hasta takibi, detaylı sağlık bilgileri
 - **Material Design 3**: Modern ve kullanıcı dostu arayüz
 
-## Kurulum
+## Gereksinimler
 
-### Server
+- **Python 3.10+** (Backend için)
+- **Flutter SDK 3.x** (Mobil uygulama için)
+- **Git** (Projeyi klonlamak için)
+
+## Kurulum ve Çalıştırma
+
+### 1. Projeyi Klonlayın
 
 ```bash
-cd server
-pip install -e .
-# bcrypt uyumluluğu için
-pip install bcrypt==4.0.1
+git clone https://github.com/Senanur053/epilepsi-takip.git
+cd epilepsi-takip
+```
 
-# Sunucuyu başlat
+### 2. Backend (Server) Kurulumu
+
+```bash
+# Server dizinine gidin
+cd server
+
+# Python sanal ortam oluşturun (önerilen)
+python -m venv venv
+
+# Sanal ortamı aktifleştirin
+# Linux/Mac:
+source venv/bin/activate
+# Windows:
+# venv\Scripts\activate
+
+# Bağımlılıkları yükleyin
+pip install -e .
+
+# bcrypt uyumluluğu için (önemli!)
+pip install bcrypt==4.0.1
+```
+
+### 3. CNN Modelini Eğitin
+
+```bash
+# Sentetik veri ile hızlı demo eğitimi (~1 dakika)
+python -m app.ml.train --synthetic --epochs 20
+
+# VEYA CHB-MIT veri seti ile gerçek eğitim
+# Önce veri setini indirin: https://physionet.org/content/chbmit/1.0.0/
+# python -m app.ml.train --data_dir ./app/ml/data --epochs 50
+```
+
+Model dosyası `app/ml/trained_model.pth` olarak kaydedilecektir. Model olmadan da sunucu çalışır, ancak EEG tahmin endpoint'i rastgele ağırlıklar kullanır.
+
+### 4. Sunucuyu Başlatın
+
+```bash
+# server/ dizininde olduğunuzdan emin olun
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-API dokümantasyonu: http://localhost:8000/docs
+Sunucu başladığında:
+- **API Dokümantasyonu (Swagger UI)**: http://localhost:8000/docs
+- **Sağlık Kontrolü**: http://localhost:8000/health
 
-### CNN Modeli Eğitimi
+### 5. Flutter Mobil Uygulama Kurulumu
+
+Yeni bir terminal açın:
+
+```bash
+# Proje ana dizinine gidin
+cd mobile_app
+
+# Flutter bağımlılıklarını yükleyin
+flutter pub get
+
+# Uygulamayı çalıştırın
+# Android emülatör:
+flutter run
+
+# Web tarayıcıda test:
+flutter run -d chrome
+
+# iOS simülatör (sadece macOS):
+flutter run -d ios
+```
+
+### 6. Sunucu Adresini Ayarlayın
+
+Mobil uygulamanın sunucuya bağlanabilmesi için `mobile_app/lib/services/api_service.dart` dosyasındaki `baseUrl`'i güncelleyin:
+
+```dart
+// Emülatörden localhost'a bağlanma:
+// Android Emülatör → 'http://10.0.2.2:8000'
+// iOS Simülatör   → 'http://localhost:8000'
+// Fiziksel cihaz  → 'http://BILGISAYAR_IP_ADRESINIZ:8000'
+static const String baseUrl = 'http://10.0.2.2:8000';
+```
+
+Bilgisayarınızın IP adresini bulmak için:
+```bash
+# Linux/Mac:
+hostname -I
+# Windows:
+ipconfig
+```
+
+### CNN Modeli Eğitimi (Detaylı)
 
 ```bash
 cd server
@@ -93,15 +180,13 @@ python -m app.ml.train --synthetic --epochs 20
 python -m app.ml.train --data_dir ./app/ml/data --epochs 50
 ```
 
-### Mobil Uygulama
+### Hızlı Test (Swagger UI)
 
-```bash
-cd mobile_app
-flutter pub get
-flutter run
-```
-
-> **Not**: `lib/services/api_service.dart` dosyasında `baseUrl`'i sunucu adresinize göre güncelleyin.
+1. Sunucuyu başlatın (Adım 4)
+2. Tarayıcıda http://localhost:8000/docs adresine gidin
+3. **Register** endpoint'ini açıp "Try it out" ile yeni kullanıcı oluşturun
+4. **Authorize** butonuna tıklayıp e-posta ve şifre ile giriş yapın
+5. Artık tüm korumalı endpoint'leri test edebilirsiniz
 
 ## API Endpoint'leri
 
